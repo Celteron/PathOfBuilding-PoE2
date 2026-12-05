@@ -668,6 +668,7 @@ function ItemClass:ParseRaw(raw, rarity, highQuality)
 	local deferJewelRadiusIndexAssignment
 	local gameModeStage = "FINDIMPLICIT"
 	local foundExplicit, foundImplicit
+	local sectionOnlyGrants = false
 	local linePrefix = ""
 	local linePostfix = ""
 	while self.rawLines[l] do
@@ -770,6 +771,8 @@ function ItemClass:ParseRaw(raw, rarity, highQuality)
 			line = linePrefix .. line .. linePostfix
 			local lineIsBaseImplicit = mode == "GAME" and not self.crafted and baseHasImplicitLine(self.base, line)
 			if self.checkSection then
+				local previousSectionOnlyGrants = sectionOnlyGrants
+				sectionOnlyGrants = true
 				if gameModeStage == "IMPLICIT" then
 					if foundImplicit and not lineIsBaseImplicit then
 						-- There were definitely implicits, so any following non-base-implicit modifiers must be explicits
@@ -779,13 +782,16 @@ function ItemClass:ParseRaw(raw, rarity, highQuality)
 						gameModeStage = "FINDEXPLICIT"
 					end
 				elseif gameModeStage == "EXPLICIT" then
-					gameModeStage = "DONE"
+					gameModeStage = previousSectionOnlyGrants and "FINDEXPLICIT" or "DONE"
 				elseif gameModeStage == "FINDIMPLICIT" and self.itemLevel and not line:match(" %(implicit%)") and
 						not line:match(" %(enchant%)") and not line:find("Talisman Tier") then
 					gameModeStage = "EXPLICIT"
 					foundExplicit = true
 				end
 				self.checkSection = false
+			end
+			if not line:match("^Grants Skill:") then
+				sectionOnlyGrants = false
 			end
 			local levelReq = line:match("^Requires:? Level (%d+)")
 			if levelReq then

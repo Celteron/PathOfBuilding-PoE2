@@ -278,6 +278,44 @@ describe("TestItemParse", function()
 		assert.are.equals("10% increased Spell Damage", item.explicitModLines[1].line)
 	end)
 
+	it("keeps unsupported mods after a granted skills section", function()
+		local item = new("Item"):Item([[
+			Item Class: Sceptres
+			Rarity: Unique
+			Sylvan's Effigy
+			Stoic Sceptre
+			--------
+			Spirit: 172 (augmented)
+			--------
+			Requires: Level 62, 12 Int
+			--------
+			Item Level: 84
+			--------
+			Grants Skill: Level 19 Discipline
+			Grants Skill: Level 19 Azmerian Wolf
+			--------
+			{ Unique Modifier }
+			72(50-75)% increased Spirit
+			{ Unique Modifier }
+			You can have any number of Companions of different types — Unscalable Value
+			--------
+			Darkness howls through ancient bones, a wistful cry
+			--------
+			Corrupted
+		]])
+
+		local lines = { }
+		for _, modLine in ipairs(item.explicitModLines) do
+			table.insert(lines, modLine.line)
+		end
+		table.sort(lines)
+		assert.are.same({
+			"(50-75)% increased Spirit",
+			"Grants Skill: Level 19 Azmerian Wolf",
+			"You can have any number of Companions of different types",
+		}, lines)
+	end)
+
 	it("Crafted base granted skill ranges stay implicit", function()
 		local base = data.itemBases["Volatile Wand"]
 		local item = new("Item"):Item()
